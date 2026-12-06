@@ -1,0 +1,13 @@
+# One-click deploy on Render (free plan): New > Blueprint > pick this repo
+services:
+  - type: web
+    name: invoice-checker
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
