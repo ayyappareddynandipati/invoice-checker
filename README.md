@@ -1,14 +1,12 @@
 # The Invoice That Almost Got Paid: Ayyappa Reddy Nandipati
 
-> ✍️ Sections marked **TODO** must be written by me, in my own words, after I run and test the tool.
-
 ## The problem, in my words
 A city council's accounts team retypes hundreds of supplier invoices (PDFs and scans) every week, and mistakes slip through. Last month one invoice was paid twice. They need a tool that reads an invoice, pulls out the fields a clerk needs, and **clearly shows what is safe to approve and what needs a human look**.
 
 The key idea: **the AI reads, the rules decide.** An AI model is good at reading messy documents but can be wrong with confidence. So the AI only extracts the fields, and plain, testable rules check the result (maths, dates, known vendor, duplicates, confidence). The clerk always makes the final call.
 
 ## Questions I asked (and the answers), and questions I'd still ask
-I asked the hiring team these three questions on 5 Dec, before building. No reply had come by 6 Dec (a weekend), so I went ahead with the assumptions below and built the tool so each one is easy to change. If answers arrive before I submit, I'll add them here.
+I asked the hiring team these three questions on 5 Dec, before building. No reply had come by the time I submitted (7 Dec), so I went ahead with the assumptions below and built the tool so each one is easy to change.
 1. Can council invoices be sent to an external AI service like Gemini, or must data stay on their systems? **No answer yet.** Assumed yes for the prototype; only `server/extract.js` would change to use a private or council-hosted model.
 2. Does the council have a list of approved vendors or purchase orders to check against? **No answer yet.** Assumed an approved vendor list exists; the sample in `server/data/approved-vendors.json` can be swapped for the real one without code changes.
 3. What does "safe to approve" mean to them? Should a total mismatch, new vendor or possible duplicate always need human review? **No answer yet.** Assumed yes: any failed or warning check means a human look, and nothing is ever approved automatically.
@@ -71,14 +69,19 @@ Without a key the app runs in **demo mode** and returns a sample result, so the 
 
 **Deploy (Render, free):** push this repo to GitHub, then in Render choose New → Blueprint and pick the repo. `render.yaml` sets the build and start commands; paste your `GEMINI_API_KEY` when asked.
 
-**Live link:** TODO
+**Live link:** https://invoice-checker-l0ys.onrender.com/  
+_Free plan: the first load can take about 50 seconds while the server wakes up._
 
 ## How I checked it works
 - **Unit tests:** `npm test` runs 19 tests on the rule checks (clean invoice, total mismatch, line maths, subtotal, exact and near duplicates, unknown vendor, missing number, bad dates, low confidence, vendor name matching, currency, GST rate, ambiguous dates, old invoices, overdue invoices, handwritten notes and payment remarks).
-- **Test invoices:** 7 invoices in `/samples`, including messy ones. Results are in [VERIFICATION.md](VERIFICATION.md). **TODO: fill in actual results.**
+- **Test invoices:** 7 invoices in `/samples`, including messy ones, each run twice (before and after fixes). Gemini read every field correctly on all 7, including the damaged scan. Testing exposed four gaps (a handwritten "partly paid" note and a payment reminder that were ignored, an ambiguous date, and old or overdue invoices), one crash on the noisy scan and one false alarm. Each was fixed and re-tested. Full results are in [VERIFICATION.md](VERIFICATION.md).
 
 ## How I used AI tools
-**TODO, in my own words.** Be specific and honest, for example: which parts an AI coding assistant drafted, what I changed, what it got wrong and how I caught it, and how I checked every line.
+- **What AI wrote:** I used Claude (claude.ai) to draft the starter code (Express server, Gemini extraction, rule checks, React screen, unit tests and the 7 sample invoices), the later fixes, and first drafts of this README and the verification log. I used Claude Code to check the project matched its description before I pushed.
+- **What I did:** ran the app with my own Gemini key, uploaded all 7 invoices twice, compared every extracted field with the original by hand and recalculated the maths. I decided which gaps mattered and asked for each fix, then re-tested it.
+- **What I caught that the first version missed:** #7 was marked "safe" despite a "Paid partly by cheque" note; #3's "payment overdue" reminder was ignored; #5's ambiguous date passed the confidence check; old and overdue invoices weren't flagged; a 65,000-character broken-JSON crash I found in my terminal log; a false alarm where the date check matched the word "unambiguous"; and my project being split across two folders (new code in one, new docs in the other) before the first push.
+- **What the AI got wrong:** the first date check matched "unambiguous", and the expected total it gave me for #2 was wrong (₹1,000 overcharge instead of the real ₹108), which I spotted when I checked the maths myself.
+- **How I checked the code:** I read `server/checks.js` and `server/extract.js` line by line until I could explain each check, and `npm test` runs 19 unit tests, including one for every bug found.
 
 ## What I'd do next with more time
 - Store history in a real database (Postgres) with an audit log of who approved what and when.
@@ -89,11 +92,11 @@ Without a key the app runs in **demo mode** and returns a sample result, so the 
 - Batch upload and export to the council's payment system.
 
 ## Known limits
-- Approval history lives in a JSON file; on free hosting it resets on redeploy.
+- Approval history lives in a JSON file (reset to `[]` before each deploy); on free hosting it also resets on redeploy.
 - Confidence scores come from the model itself and are not calibrated.
 - One invoice per file; multi-page, multi-invoice PDFs are not split.
 - Indian GST and INR are assumed; other tax systems would need the tax and currency checks changed.
 - No login or roles yet.
 
 ## Demo
-TODO: link to a 3–5 minute video.
+https://www.loom.com/share/54ce3f036347443096674c1c51588b37
