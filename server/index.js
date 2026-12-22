@@ -25,7 +25,20 @@ const upload = multer({
 const app = express();
 app.use(express.json());
 
-app.post("/api/extract", upload.single("invoice"), async (req, res) => {
+app.post("/api/extract", (req, res, next) => {
+  upload.single("invoice")(req, res, (err) => {
+    if (err instanceof multer.MulterError) {
+      const message = err.code === "LIMIT_FILE_SIZE"
+        ? "File exceeds the 10 MB upload limit"
+        : err.message;
+      return res.status(400).json({ error: message });
+    }
+    if (err) {
+      return res.status(400).json({ error: err.message || "Invalid upload" });
+    }
+    next();
+  });
+}, async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Upload a PDF, PNG, JPG or WEBP file under 10 MB" });
   try {
     const { demo, ...invoice } = await extractInvoice(req.file.buffer, req.file.mimetype);

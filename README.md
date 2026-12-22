@@ -100,3 +100,12 @@ _Free plan: the first load can take about 50 seconds while the server wakes up._
 
 ## Demo
 https://www.loom.com/share/54ce3f036347443096674c1c51588b37
+
+## API Reference
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/extract` | Upload a supplier invoice (`invoice` multipart field, PDF/PNG/JPG/WEBP <= 10 MB), extract fields, and run deterministic checks |
+| `POST` | `/api/recheck` | Re-run deterministic checks on clerk-edited invoice JSON |
+| `POST` | `/api/approve` | Save an approved invoice to `server/data/history.json` for duplicate detection |
+| `GET` | `/api/history` | List approved invoice history |

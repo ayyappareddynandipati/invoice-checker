@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const FIELDS = [
   ["vendor_name", "Vendor"],
@@ -21,6 +21,12 @@ export default function App() {
   const [error, setError] = useState("");
   const [approved, setApproved] = useState(false);
   const [confirmReview, setConfirmReview] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   function pick(e) {
     const f = e.target.files?.[0];
@@ -141,9 +147,11 @@ export default function App() {
               <button className="secondary" onClick={() => {
                 const blob = new Blob([JSON.stringify({ invoice: inv, decision: data.decision, checks: data.checks }, null, 2)], { type: "application/json" });
                 const a = document.createElement("a");
-                a.href = URL.createObjectURL(blob);
+                const url = URL.createObjectURL(blob);
+                a.href = url;
                 a.download = `${inv.invoice_number || "invoice"}.json`;
                 a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
               }}>Download structured data (JSON)</button>
               {approved ? <div className="done">Approved and saved to history.</div> : (
                 <>
